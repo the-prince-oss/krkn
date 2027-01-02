@@ -15,6 +15,7 @@
 import logging
 import os
 import time
+import uuid
 
 from krkn_lib.utils.functions import get_junit_test_case
 
@@ -77,7 +78,10 @@ def write_junit_file(
         test_stdout=test_stdout,
         test_version=test_version,
     )
-    junit_testcase_file_path = f"{junit_normalized_path}/junit_krkn_{int(time.time())}.xml"
+    junit_testcase_file_path = os.path.join(
+        junit_normalized_path,
+        f"junit_krkn_{int(time.time())}_{uuid.uuid4().hex[:8]}.xml",
+    )
     logging.info(f"writing junit XML testcase in {junit_testcase_file_path}")
     with open(junit_testcase_file_path, "w") as stream:
         stream.write(junit_testcase_xml)

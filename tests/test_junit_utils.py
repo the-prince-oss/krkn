@@ -182,7 +182,7 @@ class TestWriteJunitFile(unittest.TestCase):
         )
         files = os.listdir(self.tmpdir)
         self.assertEqual(len(files), 1)
-        self.assertRegex(files[0], r"^junit_krkn_\d+\.xml$")
+        self.assertRegex(files[0], r"^junit_krkn_\d+_[0-9a-f]{8}\.xml$")
 
     @patch("krkn.utils.junit.get_junit_test_case", return_value="<xml/>")
     def test_version_defaults_to_none(self, mock_get):
@@ -194,6 +194,38 @@ class TestWriteJunitFile(unittest.TestCase):
             test_stdout="",
         )
         self.assertIsNone(mock_get.call_args[1]["test_version"])
+
+    @patch("krkn.utils.junit.time.time", return_value=1700000000.0)
+    @patch(
+        "krkn.utils.junit.get_junit_test_case",
+        side_effect=["<testsuite name='first'/>", "<testsuite name='second'/>"],
+    )
+    def test_same_second_writes_do_not_overwrite(self, _mock_get, _mock_time):
+        """Two writes within the same second produce distinct files with their own XML."""
+        write_junit_file(
+            junit_normalized_path=self.tmpdir,
+            success=True,
+            elapsed_seconds=1.0,
+            test_case_description="first",
+            test_stdout="",
+        )
+        write_junit_file(
+            junit_normalized_path=self.tmpdir,
+            success=False,
+            elapsed_seconds=2.0,
+            test_case_description="second",
+            test_stdout="",
+        )
+        files = sorted(os.listdir(self.tmpdir))
+        self.assertEqual(len(files), 2)
+        self.assertNotEqual(files[0], files[1])
+        contents = {
+            open(os.path.join(self.tmpdir, f)).read() for f in files
+        }
+        self.assertEqual(
+            contents,
+            {"<testsuite name='first'/>", "<testsuite name='second'/>"},
+        )
 
 
 if __name__ == "__main__":
